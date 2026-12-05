@@ -1,0 +1,3 @@
+# the tunnel and the way out on all machines since a time: wireguard, vpn-switch, links, dhcp
+since=today
+select /: and /: since /: since :/ or /: program /: or /: @wg%@ @vpn%@ @dhclient@ @home-state@ ::/ message /: or /: @wg0:%@ @%link state changed%@ :::::/

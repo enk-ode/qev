@@ -1,0 +1,3 @@
+# on every machine: lines matching <second> that follow a line matching <first> within a duration
+first second within=10m
+intersect /: select /: message /: second :/ :/ after /: within select /: message /: first :/ :/ :/ :/

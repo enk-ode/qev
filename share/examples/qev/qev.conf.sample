@@ -1,0 +1,8 @@
+qevd ssh -T -i ~/.ssh/id_qev -o IdentitiesOnly=yes reader@eventstore.example
+# etc/qev.conf: the first line says where the answer comes from.
+#   qevd <command>   the command reaches qevd of the event store (the
+#                    reader's ssh); the whole call is asked there
+#   sql <command>    the command gets one SQL statement as its "$1" and
+#                    prints the answer, as in the event store itself:
+#                    sql psql -X -q --csv -v ON_ERROR_STOP=1 -d events -c "$1"
+#                    (psql -c hands the statement to the server as it is)

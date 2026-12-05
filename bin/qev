@@ -1,0 +1,154 @@
+#!/bin/sh
+# qev -- query the event store: an expression of selectors on the command
+# line becomes one SQL statement, which the database of etc/qev.conf answers.
+#
+#   qev                       what there is to ask (the same as qev list)
+#   qev show <name>           the file of a named selector
+#   qev explain <expression>  the SQL statement, not sent
+#   qev <expression>          the lines
+#   qev <name> <data>...      a named selector, its data as plain words
+#   qev complete <word>...    what may stand in place of the last word, one a line
+#
+# Named selectors are the files of share/qev/selectors and those of
+# ~/.qev/selector; a name stands in one of the two.
+#
+# etc/qev.conf (or the file QEV_CONF names) says in its first line where
+# the answer comes from: 'sql <command>', the command gets one SQL
+# statement as its "$1" (psql -c "$1": psql hands it to the server as it
+# is and reads nothing of it itself); or 'qevd <command>', the command reaches qevd of the
+# event store, and the whole call, its words one a line, is asked there --
+# list, show and explain as well, with the named selectors of that machine.
+#
+# An expression is made of words: a head, /: , its arguments, :/ .
+# A constant is written @value@. Nothing else is a constant.
+#
+#   qev select /: and /: host /: @caledonia@ :/ app /: @idea@ :/ :/ :/
+#   qev near /: @30s@ select /: message /: @%socket%@ :/ :/ :/
+#   qev start-error caledonia idea 14:30
+set -u
+root=$(cd "$(dirname "$0")/.." && pwd)
+conf=${QEV_CONF:-$root/etc/qev.conf}
+# the first line of the conf: sql <command> or qevd <command>
+kind= database=
+if [ -r "$conf" ]; then
+	IFS= read -r line < "$conf"
+	case $line in
+	"sql "*) kind=sql; database=${line#sql } ;;
+	"qevd "*) kind=qevd; database=${line#qevd } ;;
+	"") ;;
+	*) echo "qev: the first line of $conf is 'sql <command>' (the command gets one SQL statement as its "$1") or 'qevd <command>' (the command reaches qevd of the event store)" >&2; exit 1 ;;
+	esac
+fi
+selectors=$root/share/qev/selectors
+# a call without HOME (from a service, from an engine that hands on a chosen
+# environment) has no selectors of its own: the home of nobody
+own=${HOME:-/nonexistent}/.qev/selector
+names=
+for f in "$own"/*; do
+	[ -f "$f" ] && names="$names ${f##*/}"
+done
+
+list() {
+	cat <<'EOT'
+sets
+  select /: <condition> :/                 the lines the condition holds for
+  union /: <set> <set>... :/               lines of any of the sets
+  intersect /: <set> <set>... :/           lines of all of the sets
+  difference /: <set> <set>... :/          lines of the first set, not of the others
+  near /: @duration@ <set> :/              same machine, within the duration around a line of the set
+  after /: @duration@ <set> :/             same machine, within the duration after a line of the set
+  before /: @duration@ <set> :/            same machine, within the duration before a line of the set
+  across /: @duration@ <set> :/            the other machines, within the duration around a line of the set
+conditions
+  host /: <criterion> :/                   the machine
+  program /: <criterion> :/                the program
+  app /: <criterion> :/                    the application of an x session (program session-<app>)
+  x-session /: @guest@ @app@ :/            both sides of an x session: the guest's session-<app>, the host's session-<app>@<guest> and its .wm
+  message /: <criterion> :/                the text
+  severity /: <criterion> :/               the severity by name: emergency alert critical error warning notice info debug
+  worse /: @severity@ :/                   that severity and worse
+  facility /: <criterion> :/               the facility by name: kern user mail daemon auth syslog lpr news uucp cron authpriv ftp ntp security console clock local0 ... local7
+  since /: @time@ :/  until /: @time@ :/   from a time on, up to a time
+  around /: @time@ @duration@ :/           within the duration around a time
+  and /: ... :/  or /: ... :/  not /: . :/ of conditions, and of criteria inside a field
+criterion                                  @value@, with % a pattern: @%socket%@
+time                                       14:30  today  yesterday  2026-11-30  '2026-11-30 14:30'  2h (back from now)
+duration                                   30s  10m  2h  1d
+report
+  count /: @column@... <set> :/            lines counted by host, program, severity, message, hour, day
+  last /: @column@... <set> :/             the time of the last line by host, program, severity, message; the longest silent first
+  book /: @guest@ :/                       the book of a guest: its chapters, the lines of each and the time of the last
+  book /: @guest@ @chapter@ :/             one chapter: run specification file decoy (measured by the host) sample interface process usage connection login mount module disk (said by the guest's spy)
+  order-by /: <key>... <report> :/         a set or a report by columns of the answer; a key is @column@ or desc /: @column@ :/
+  first /: @n@ <report> :/                 the first n lines of a set or a report
+named selectors (qev show <name>); an argument is a constant or a term
+EOT
+	for f in "$selectors"/* "$own"/*; do
+		[ -f "$f" ] || continue
+		{ IFS= read -r what; IFS= read -r parameters; } < "$f"
+		printf '  %-40s %s\n' "${f##*/} $parameters" "${what#\# }"
+	done
+}
+
+# complete is answered here, from qev list of this machine: a Tab asks
+# nothing of the event store
+if [ "${1:-}" = complete ]; then
+	shift
+	[ "$#" -ge 1 ] || set -- ""
+	heads=$(list | awk '{ for (i = 2; i <= NF; i++) if ($i == "/:") print $(i - 1) }' | sort -u)
+	named=$(list | awk 'named { print $1 } /^named selectors/ { named = 1 }')
+	if [ "$#" -eq 1 ]; then
+		candidates="list show explain $heads $named"
+	elif [ "$1" = show ]; then
+		[ "$#" -eq 2 ] && candidates=$named || candidates=
+	else
+		candidates="$heads $named"
+	fi
+	for last; do :; done
+	for c in $candidates; do
+		case $c in "$last"*) printf '%s\n' "$c" ;; esac
+	done
+	exit 0
+fi
+# with qevd the whole call is asked there: its words, one a line
+if [ "$kind" = qevd ]; then
+	for word in "$@"; do
+		case $word in *"
+"*) echo "qev: a word has no line break" >&2; exit 1 ;; esac
+	done
+	if [ "$#" -gt 0 ]; then printf '%s\n' "$@"; fi | sh -c "$database"
+	exit
+fi
+sql() {
+	if [ "$#" -gt 0 ]; then printf '%s\n' "$@"; fi | awk -v dir="$selectors" -v own="$own" -v names="$names" -f "$root/libexec/qev/qev.awk"
+}
+
+case ${1:-list} in
+list)
+	list ;;
+show)
+	[ "$#" -eq 2 ] || { echo "qev: show takes the name of a selector (qev list names them)" >&2; exit 1; }
+	case $2 in
+	[a-z]*) case $2 in *[!a-z0-9-]*) echo "qev: '$2' is no name of a selector (a small letter, then small letters, digits, -)" >&2; exit 1 ;; esac ;;
+	*) echo "qev: '$2' is no name of a selector (a small letter, then small letters, digits, -)" >&2; exit 1 ;;
+	esac
+	for f in "$selectors/$2" "$own/$2"; do
+		[ -f "$f" ] && { cat "$f"; exit; }
+	done
+	echo "qev: no selector named '$2' (qev list names them)" >&2; exit 1 ;;
+*)
+	explain=no
+	[ "$1" != explain ] || { explain=yes; shift; }
+	[ "$#" -gt 0 ] || { echo "qev: explain takes an expression" >&2; exit 1; }
+	plain=yes
+	for word in "$@"; do [ "$word" != "/:" ] || plain=no; done
+	if [ "$plain" = yes ]; then
+		name=$1; shift
+		for word in "$@"; do set -- "$@" "@$word@"; shift; done
+		set -- "$name" /: "$@" :/
+	fi
+	[ "$explain" = no ] || { sql "$@"; exit; }
+	[ "$kind" = sql ] || { echo "qev: $conf names no database: its first line is 'sql <command>' or 'qevd <command>' (qev explain shows the statement without it)" >&2; exit 1; }
+	statement=$(sql "$@") || exit 1
+	sh -c "$database" qev "$statement" ;;
+esac

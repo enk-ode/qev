@@ -1,0 +1,3 @@
+# report: errors and worse by machine and program since a time
+since=today
+count /: @host@ @program@ errors /: since ::/

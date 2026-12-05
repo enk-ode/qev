@@ -1,0 +1,3 @@
+# the lines of a machine since a time
+guest since=10m
+select /: and /: host /: guest :/ since /: since :/ :/ :/

@@ -1,0 +1,3 @@
+# the errors of a machine since a time and what the machine wrote before each of them
+guest within=1m since=today
+union /: errors-of /: guest since :/ before /: within errors-of /: guest since :::/

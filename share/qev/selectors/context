@@ -1,0 +1,3 @@
+# the lines of a set with what stood around them: the same machine, and the other machines
+lines within=30s other=5s
+union /: near /: within lines :/ across /: other lines ::/

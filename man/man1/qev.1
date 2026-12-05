@@ -1,0 +1,369 @@
+.Dd December 1, 2026
+.Dt QEV 1
+.Os
+.Sh NAME
+.Nm qev
+.Nd query the event store with an expression of selectors
+.Sh SYNOPSIS
+.Nm
+.Op Cm list
+.Nm
+.Cm show
+.Ar name
+.Nm
+.Cm explain
+.Ar expression
+.Nm
+.Ar expression
+.Nm
+.Ar name
+.Op Ar data ...
+.Nm
+.Cm complete
+.Ar word ...
+.Sh DESCRIPTION
+.Nm
+turns an expression given as words of the command line into one SQL
+statement and hands it to the database of the event store.
+The user gives names and data; the knowledge of tables and joins is in
+the tool.
+.Pp
+The commands are:
+.Bl -tag -width "explain expression"
+.It Cm list
+Name every head with its arguments, then every named selector with its
+parameters.
+This is what
+.Nm
+does without arguments.
+.It Cm show Ar name
+Print the file of a named selector.
+.It Cm explain Ar expression
+Print the SQL statement.
+Nothing is sent, no database is needed.
+.It Ar expression
+Print the answer of the database.
+.It Ar name Op Ar data ...
+A named selector called alone, its data as plain words:
+.Ql qev tail caledonia 1h
+is
+.Ql qev tail /: @caledonia@ @1h@ :/ .
+This form holds when no word of the command line is
+.Ql /: .
+.It Cm complete Ar word ...
+Print what may stand in place of the last
+.Ar word ,
+one a line: the commands, the heads and the named selectors, taken from
+.Cm list
+of this machine.
+Nothing is asked of the event store.
+.Pa completion/qev.bash
+asks this at every Tab.
+.El
+.Sh THE LANGUAGE
+One word of the command line is one sign of the language.
+.Bl -tag -width "constant"
+.It term
+A head, the word
+.Ql /: ,
+its arguments, the word
+.Ql :/ .
+.It constant
+A word written
+.Ql @value@ .
+Nothing else is a constant.
+A constant with a blank or a
+.Ql *
+needs the quotes of the shell around it:
+.Ql \(dq@A started@\(dq .
+.It head
+Every other word.
+.It closing several terms
+.Ql ::/
+stands for two words
+.Ql :/ ,
+.Ql :::/
+for three, and so on.
+There is no such word for
+.Ql /: :
+a head stands between any two of them.
+.El
+.Pp
+There are three sorts of terms, told by their place.
+.Ss Conditions
+A condition holds for one line of the event store.
+.Bl -tag -width "x-session /: @guest@ @app@ :/" -compact
+.It Ic host /: Ar criterion Ic :/
+the machine
+.It Ic program /: Ar criterion Ic :/
+the program
+.It Ic app /: Ar criterion Ic :/
+the application of an x session (program
+.Ql session- Ns Ar app )
+.It Ic x-session /: Ar @guest@ @app@ Ic :/
+both sides of an x session: in the guest the program
+.Ql session- Ns Ar app ,
+on the host the starter
+.Ql session- Ns Ar app Ns @ Ns Ar guest
+and its window manager, the same name with
+.Ql .wm
+.It Ic message /: Ar criterion Ic :/
+the text
+.It Ic severity /: Ar criterion Ic :/
+the severity by name: emergency, alert, critical, error, warning,
+notice, info, debug
+.It Ic worse /: Ar @severity@ Ic :/
+that severity and worse
+.It Ic facility /: Ar criterion Ic :/
+the facility by name: kern, user, mail, daemon, auth, syslog, lpr, news,
+uucp, cron, authpriv, ftp, ntp, security, console, clock, local0 to
+local7 (the numbers of RFC 5424 with the names of FreeBSD)
+.It Ic since /: Ar @time@ Ic :/
+from a time on
+.It Ic until /: Ar @time@ Ic :/
+up to a time
+.It Ic around /: Ar @time@ @duration@ Ic :/
+within the duration around a time
+.It Ic and /: Ar condition ... Ic :/
+all of them
+.It Ic or /: Ar condition ... Ic :/
+one of them
+.It Ic not /: Ar condition Ic :/
+not that one
+.El
+.Pp
+A field takes exactly one criterion.
+A criterion is a constant, with
+.Ql %
+a pattern, or
+.Ic and ,
+.Ic or ,
+.Ic not
+of criteria:
+.Ql host /: or /: @caledonia@ @raetia@ ::/ .
+.Pp
+A time is
+.Ql 14:30 ,
+.Ql today ,
+.Ql yesterday ,
+.Ql 2026-11-30 ,
+.Ql 2026-11-30 14:30
+or a duration back from now
+.Pq Ql 2h .
+A duration is a number and one of s, m, h, d.
+.Ss Sets
+A set is a set of lines.
+.Bl -tag -width "difference /: set set ... :/" -compact
+.It Ic select /: Ar condition Ic :/
+the lines the condition holds for
+.It Ic union /: Ar set set ... Ic :/
+lines of any of the sets
+.It Ic intersect /: Ar set set ... Ic :/
+lines of all of the sets
+.It Ic difference /: Ar set set ... Ic :/
+lines of the first set, not of the others
+.It Ic near /: Ar @duration@ set Ic :/
+same machine, within the duration around a line of the set
+.It Ic after /: Ar @duration@ set Ic :/
+same machine, within the duration after a line of the set
+.It Ic before /: Ar @duration@ set Ic :/
+same machine, within the duration before a line of the set
+.It Ic across /: Ar @duration@ set Ic :/
+the other machines, within the duration around a line of the set
+.El
+.Pp
+The relations
+.Ic near ,
+.Ic after ,
+.Ic before
+and
+.Ic across
+take a set and look for their lines in the whole event store.
+An expression is a value: to search on from a result, put the
+expression into a larger one.
+.Ss Reports
+A report stands outermost.
+.Bl -tag -width "order-by /: key ... report :/" -compact
+.It Ic count /: Ar @column@ ... set Ic :/
+the lines of the set counted by host, program, severity, message, hour,
+day
+.It Ic last /: Ar @column@ ... set Ic :/
+the time of the last line of the set and the number of lines by host,
+program, severity, message; the longest silent first
+.It Ic book /: Ar @guest@ Oo Ar @chapter@ Oc Ic :/
+the book of a guest: without a chapter, every chapter with the number of
+its lines and the time of the last; with one, its lines.
+The chapters
+.Cm run , specification , file , decoy
+hold what the host measured about the guest, the chapters
+.Cm sample , interface , process , usage , connection , login , mount , module , disk
+what the spy of the guest said.
+.It Ic order-by /: Ar key ... report Ic :/
+a set or a report ordered by columns of the answer; a key is
+.Ar @column@
+or
+.Ic desc /: Ar @column@ Ic :/
+.It Ic first /: Ar @n@ report Ic :/
+the first
+.Ar n
+lines of a set or a report
+.El
+.Pp
+.Ic order-by
+and
+.Ic first
+take a set or a report and give a report, so they nest: the ten
+programs that wrote most in the last hour are
+.Ql first /: @10@ busiest /: ::/ .
+.Pp
+.Ic last
+names who wrote within the set and then fell silent.
+Who wrote no line of the set at all is not in the answer.
+.Sh NAMED SELECTORS
+A named selector is a file that gives an expression a name.
+Its first line is a description after
+.Ql # ,
+its second line names the parameters
+.Po
+.Ar name
+or
+.Ar name Ns = Ns Ar default ,
+or nothing
+.Pc ,
+the rest is the expression.
+.Bd -literal -offset indent
+# the lines of a set and what followed them
+lines within=10m
+union /: lines after /: within lines ::/
+.Ed
+.Pp
+In the expression a word that is a parameter, with no
+.Ql /:
+after it, stands for the argument given.
+An argument is a constant or a term; a default is a constant.
+.Pp
+A named selector is a head like any other.
+It stands wherever its expression may stand, takes named selectors as
+arguments and is used in the files of other named selectors:
+.Bd -literal -offset indent
+qev context /: with-after /: tail /: @caledonia@ @1h@ :::/
+.Ed
+.Pp
+Named selectors are put in place before the expression is read, up to
+32 deep; a selector that names itself is an error.
+.Pp
+There are two directories, and a name stands in one of them: the
+selectors of the package and those of the user.
+A file of the user with the name of a selector of the package, or with
+the name of a head of
+.Nm ,
+is an error of every run.
+A name is a small letter followed by small letters, digits and
+.Ql - .
+.Sh QEVD
+.Pa libexec/qev/qevd Ar reader
+is one call of
+.Nm
+for a reader of the event store.
+sshd of the event store starts it as the forced command of the reader's
+key; it reads the argument vector of the call on stdin, one word a line,
+runs
+.Nm
+with it and ends.
+It takes no command of ssh.
+A call has at most
+.Ev QEVD_WORDS
+words of
+.Ev QEVD_WORD_BYTES
+bytes each, its memory is
+.Ev QEVD_MEMORY
+kilobytes, and
+.Ev QEVD_LOGGER
+writes every call down with the name of the reader; the four stand in
+.Pa etc/qevd.conf ,
+one
+.Ar NAME Ns = Ns Ar value
+a line.
+.Sh ENVIRONMENT
+.Bl -tag -width "QEV_CONF"
+.It Ev QEV_CONF
+The file that names the database, in place of
+.Pa etc/qev.conf .
+.It Ev HOME
+Where
+.Pa .qev/selector
+lies.
+.El
+.Sh FILES
+.Bl -tag -width "share/qev/selectors"
+.It Pa etc/qev.conf
+Its first line says where the answer comes from.
+.Ql sql Ar command :
+the command gets one SQL statement as its
+.Ql \(dq$1\(dq
+and prints the answer.
+.Ql qevd Ar command :
+the command reaches
+.Sx QEVD
+of the event store, and the whole call is asked there,
+.Cm list ,
+.Cm show
+and
+.Cm explain
+as well, with the named selectors of that machine.
+.It Pa etc/qevd.conf
+The limits of a call of qevd.
+.It Pa share/qev/selectors
+The named selectors of the package.
+.It Pa ~/.qev/selector
+The named selectors of the user.
+.It Pa share/examples/qev/qev.conf.sample
+An example of
+.Pa qev.conf .
+.El
+.Pp
+The paths without
+.Pa ~
+are relative to the directory above that of
+.Nm .
+.Sh EXIT STATUS
+.Ex -std
+An expression that is not of the language is named on stderr with the
+word found and the word expected; nothing is sent to the database.
+.Sh EXAMPLES
+What a guest and an application wrote, and what stood around it:
+.Bd -literal -offset indent
+qev start-error caledonia idea 14:30
+qev select /: and /: host /: @caledonia@ :/ app /: @idea@ :::/
+qev near /: @30s@ select /: message /: @%socket%@ :::/
+.Ed
+.Pp
+On every machine: B that follows A within ten minutes, and A that
+precedes B:
+.Bd -literal -offset indent
+qev intersect /: select /: message /: "@%B ran%@" ::/ \e
+    after /: @10m@ select /: message /: "@%A started%@" :::/ :/
+qev intersect /: select /: message /: "@%A started%@" ::/ \e
+    before /: @10m@ select /: message /: "@%B ran%@" :::/ :/
+.Ed
+.Pp
+Errors of today by machine and program:
+.Bd -literal -offset indent
+qev count /: @host@ @program@ errors /: :/ :/
+.Ed
+.Sh BUGS
+Only the lines of syslog are sets.
+Not built: the runs and findings of sysdiag, absence
+.Pq Dq no line of ... in ... ,
+the form of a message, durations between two lines, following lines as
+they arrive.
+.Sh SECURITY CONSIDERATIONS
+A constant reaches the statement as an SQL literal, never as SQL.
+No reader sends SQL: through qevd a reader sends the words of a call of
+.Nm .
+What a reader may see is bounded twice, by what
+.Nm
+can be asked and by the role
+.Ql reader
+of the event store, which may SELECT the lines of syslog and the names
+of machines and severities, and nothing else.

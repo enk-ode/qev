@@ -1,0 +1,3 @@
+# what a machine wrote since a time, without the lines of routine (devd, sysdiag, cron, sudo, service warnings, qevd)
+guest since=1h
+select /: and /: host /: guest :/ since /: since :/ not /: program /: or /: @devd@ @sysdiag@ @sudo@ @/usr/sbin/cron@ @cron@ @root@ @qevd@ :::::/

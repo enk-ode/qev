@@ -1,0 +1,3 @@
+# what was written when an application started in a guest: its session, the guest around it, the other machines
+guest app time window=15m
+context /: select /: and /: host /: guest :/ app /: app :/ around /: time window :::/ :/

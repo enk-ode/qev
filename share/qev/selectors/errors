@@ -1,0 +1,3 @@
+# errors and worse on all machines since a time
+since=today
+select /: and /: worse /: @error@ :/ since /: since :/ :/ :/

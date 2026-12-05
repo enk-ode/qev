@@ -1,0 +1,3 @@
+# what sudo wrote on all machines since a time: who ran what as whom
+since=today
+select /: and /: program /: @sudo@ :/ since /: since :::/

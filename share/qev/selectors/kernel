@@ -1,0 +1,3 @@
+# what the kernel of a machine wrote since a time
+guest since=today
+select /: and /: host /: guest :/ program /: @kernel@ :/ since /: since :::/

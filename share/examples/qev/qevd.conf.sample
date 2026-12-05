@@ -1,0 +1,6 @@
+# etc/qevd.conf: the limits of qevd, one NAME=value a line; every one of
+# them is needed.
+QEVD_WORDS=512
+QEVD_WORD_BYTES=4096
+QEVD_MEMORY=262144
+QEVD_LOGGER=logger -t qevd -p daemon.notice

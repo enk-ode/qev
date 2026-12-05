@@ -1,0 +1,3 @@
+# report: lines by machine and severity since a time
+since=today
+count /: @host@ @severity@ select /: since /: since :::/

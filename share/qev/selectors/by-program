@@ -1,0 +1,3 @@
+# the lines of a program on all machines since a time
+name since=today
+select /: and /: program /: name :/ since /: since :::/

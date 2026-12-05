@@ -1,0 +1,3 @@
+# what went to the console of a machine since a time (rc scripts at boot and at shutdown, services writing to /dev/console)
+guest since=today
+select /: and /: host /: guest :/ facility /: @console@ :/ since /: since :::/

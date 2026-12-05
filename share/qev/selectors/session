@@ -1,0 +1,3 @@
+# both sides of an x session since a time: what the application wrote in the guest, what its starter and window manager wrote on the host
+guest app since=today
+select /: and /: x-session /: guest app :/ since /: since :::/

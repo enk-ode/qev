@@ -1,0 +1,3 @@
+# report: lines by machine and program since a time
+since=1h
+count /: @host@ @program@ select /: since /: since :::/

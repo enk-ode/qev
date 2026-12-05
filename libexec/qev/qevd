@@ -1,0 +1,63 @@
+#!/bin/sh
+# qevd <reader> -- one call of qev for a reader of the event store.
+#
+# sshd of the event store starts it as the forced command of the reader's
+# key (eventstore-keys): the name comes from the key, never from the
+# reader. The reader sends the argument vector of one call of qev on stdin,
+# one word a line, and gets what that call prints; then the session ends.
+# What can be asked is what qev can be asked, with the named selectors of
+# this machine (qev list, sent as the one word list, names them). Nothing a
+# reader sends is read as SQL or as a command: a word is an argument of
+# qev, and a constant of it reaches the statement as a literal.
+#
+# What a reader may send at most: QEVD_WORDS words of QEVD_WORD_BYTES
+# bytes each; the memory of the session is limited by the kernel, so a
+# line without an end ends the session before it is held. Every call is
+# written to the log of the event store with the name of the reader.
+#
+# etc/qevd.conf (or the file QEVD_CONF names) holds, one NAME=value a line,
+# and every one of them is needed:
+#
+# QEVD_WORDS       the most words of one call
+# QEVD_WORD_BYTES  the longest word taken
+# QEVD_MEMORY      the memory of the session and what it starts, in kilobytes
+# QEVD_LOGGER      how a call is written to the log
+set -u
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin
+LC_ALL=C
+export PATH LC_ALL
+root=$(cd "$(dirname "$0")/../.." && pwd)
+conf=${QEVD_CONF:-$root/etc/qevd.conf}
+QEVD_WORDS= QEVD_WORD_BYTES= QEVD_MEMORY= QEVD_LOGGER=
+[ -r "$conf" ] || { echo "qevd: $conf is not there" >&2; exit 3; }
+while IFS= read -r line; do
+	case $line in
+	QEVD_WORDS=*) QEVD_WORDS=${line#*=} ;;
+	QEVD_WORD_BYTES=*) QEVD_WORD_BYTES=${line#*=} ;;
+	QEVD_MEMORY=*) QEVD_MEMORY=${line#*=} ;;
+	QEVD_LOGGER=*) QEVD_LOGGER=${line#*=} ;;
+	esac
+done < "$conf"
+for number in "$QEVD_WORDS" "$QEVD_WORD_BYTES" "$QEVD_MEMORY"; do
+	case $number in ""|*[!0-9]*) echo "qevd: $conf names QEVD_WORDS, QEVD_WORD_BYTES and QEVD_MEMORY as numbers" >&2; exit 3 ;; esac
+done
+[ -n "$QEVD_LOGGER" ] || { echo "qevd: $conf names no QEVD_LOGGER" >&2; exit 3; }
+ulimit -v "$QEVD_MEMORY" || exit 3
+
+name=${1:-}
+case "$name" in ""|[!a-z]*|*[!a-z0-9]*) name=unknown ;; esac
+fail() { $QEVD_LOGGER -- "$name: refused: $*"; echo "qevd: $*" >&2; exit 3; }
+[ "$name" != unknown ] || fail "no reader named"
+[ "$#" -eq 1 ] || fail "qevd takes the name of the reader and nothing else"
+[ -z "${SSH_ORIGINAL_COMMAND:-}" ] || fail "the call comes on stdin, one word a line, not as the command of ssh"
+
+words=0
+set --
+while IFS= read -r word; do
+	words=$((words + 1))
+	[ "$words" -le "$QEVD_WORDS" ] || fail "a call has $QEVD_WORDS words at most"
+	[ "${#word}" -le "$QEVD_WORD_BYTES" ] || fail "a word has $QEVD_WORD_BYTES bytes at most"
+	set -- "$@" "$word"
+done
+$QEVD_LOGGER -- "$name: qev $*"
+exec sh "$root/bin/qev" "$@"

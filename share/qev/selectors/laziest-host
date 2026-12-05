@@ -1,0 +1,3 @@
+# report: the last line of every machine since a time, the longest silent first
+since=1d
+last /: @host@ select /: since /: since :::/
