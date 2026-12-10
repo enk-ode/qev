@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="stylesheet" href="man.css" type="text/css" media="all"/>
+  <title>QEV(1)</title>
+</head>
+<body>
+<div class="head" role="doc-pageheader" aria-label="Manual header
+  line"><span class="head-ltitle">QEV(1)</span> <span class="head-vol">FreeBSD
+  General Commands Manual</span> <span class="head-rtitle">QEV(1)</span></div>
+<main class="manual-text">
+<section class="Sh">
+<h2 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h2>
+<p class="Pp"><code class="Nm">qev</code> &#x2014;
+    <span class="Nd" role="doc-subtitle">query the event store with an
+    expression of selectors</span></p>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h2>
+<table class="Nm">
+  <tr>
+    <td><code class="Nm">qev</code></td>
+    <td>[<code class="Cm">list</code>]</td>
+  </tr>
+</table>
+<br/>
+<table class="Nm">
+  <tr>
+    <td><code class="Nm">qev</code></td>
+    <td><code class="Cm">show</code> <var class="Ar">name</var></td>
+  </tr>
+</table>
+<br/>
+<table class="Nm">
+  <tr>
+    <td><code class="Nm">qev</code></td>
+    <td><code class="Cm">explain</code> <var class="Ar">expression</var></td>
+  </tr>
+</table>
+<br/>
+<table class="Nm">
+  <tr>
+    <td><code class="Nm">qev</code></td>
+    <td><var class="Ar">expression</var></td>
+  </tr>
+</table>
+<br/>
+<table class="Nm">
+  <tr>
+    <td><code class="Nm">qev</code></td>
+    <td><var class="Ar">name</var> [<var class="Ar">data ...</var>]</td>
+  </tr>
+</table>
+<br/>
+<table class="Nm">
+  <tr>
+    <td><code class="Nm">qev</code></td>
+    <td><code class="Cm">complete</code> <var class="Ar">word ...</var></td>
+  </tr>
+</table>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h2>
+<p class="Pp"><code class="Nm">qev</code> turns an expression given as words of
+    the command line into one SQL statement and hands it to the database of the
+    event store. The user gives names and data; the knowledge of tables and
+    joins is in the tool.</p>
+<p class="Pp">The commands are:</p>
+<dl class="Bl-tag">
+  <dt id="list"><a class="permalink" href="#list"><code class="Cm">list</code></a></dt>
+  <dd>Name every head with its arguments, then every named selector with its
+      parameters. This is what <code class="Nm">qev</code> does without
+      arguments.</dd>
+  <dt id="show"><a class="permalink" href="#show"><code class="Cm">show</code></a>
+    <var class="Ar">name</var></dt>
+  <dd>Print the file of a named selector.</dd>
+  <dt id="explain"><a class="permalink" href="#explain"><code class="Cm">explain</code></a>
+    <var class="Ar">expression</var></dt>
+  <dd>Print the SQL statement. Nothing is sent, no database is needed.</dd>
+  <dt><var class="Ar">expression</var></dt>
+  <dd>Print the answer of the database.</dd>
+  <dt><var class="Ar">name</var> [<var class="Ar">data ...</var>]</dt>
+  <dd>A named selector called alone, its data as plain words:
+      &#x2018;<code class="Li">qev tail caledonia 1h</code>&#x2019; is
+      &#x2018;<code class="Li">qev tail /: @caledonia@ @1h@ :/</code>&#x2019;.
+      This form holds when no word of the command line is
+      &#x2018;<code class="Li">/:</code>&#x2019;.</dd>
+  <dt id="complete"><a class="permalink" href="#complete"><code class="Cm">complete</code></a>
+    <var class="Ar">word ...</var></dt>
+  <dd>Print what may stand in place of the last <var class="Ar">word</var>, one
+      a line: the commands, the heads and the named selectors, taken from
+      <code class="Cm">list</code> of this machine. Nothing is asked of the
+      event store. <span class="Pa">completion/qev.bash</span> asks this at
+      every Tab.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="THE_LANGUAGE"><a class="permalink" href="#THE_LANGUAGE">THE
+  LANGUAGE</a></h2>
+<p class="Pp">One word of the command line is one sign of the language.</p>
+<dl class="Bl-tag">
+  <dt>term</dt>
+  <dd>A head, the word &#x2018;<code class="Li">/:</code>&#x2019;, its
+      arguments, the word &#x2018;<code class="Li">:/</code>&#x2019;.</dd>
+  <dt>constant</dt>
+  <dd>A word written &#x2018;<code class="Li">@value@</code>&#x2019;. Nothing
+      else is a constant. A constant with a blank or a
+      &#x2018;<code class="Li">*</code>&#x2019; needs the quotes of the shell
+      around it: &#x2018;<code class="Li">&quot;@A
+      started@&quot;</code>&#x2019;.</dd>
+  <dt>head</dt>
+  <dd>Every other word.</dd>
+  <dt>closing several terms</dt>
+  <dd>&#x2018;<code class="Li">::/</code>&#x2019; stands for two words
+      &#x2018;<code class="Li">:/</code>&#x2019;,
+      &#x2018;<code class="Li">:::/</code>&#x2019; for three, and so on. There
+      is no such word for &#x2018;<code class="Li">/:</code>&#x2019;: a head
+      stands between any two of them.</dd>
+</dl>
+<p class="Pp">There are three sorts of terms, told by their place.</p>
+<section class="Ss">
+<h3 class="Ss" id="Conditions"><a class="permalink" href="#Conditions">Conditions</a></h3>
+<p class="Pp">A condition holds for one line of the event store.</p>
+<dl class="Bl-tag Bl-compact">
+  <dt id="host"><a class="permalink" href="#host"><code class="Ic">host
+    /:</code></a> <var class="Ar">criterion</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the machine</dd>
+  <dt id="program"><a class="permalink" href="#program"><code class="Ic">program
+    /:</code></a> <var class="Ar">criterion</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the program</dd>
+  <dt id="app"><a class="permalink" href="#app"><code class="Ic">app
+    /:</code></a> <var class="Ar">criterion</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the application of an x session (program
+      &#x2018;<code class="Li">session-<var class="Ar">app</var></code>&#x2019;)</dd>
+  <dt id="x-session"><a class="permalink" href="#x-session"><code class="Ic">x-session
+    /:</code></a> <var class="Ar">@guest@ @app@</var>
+    <code class="Ic">:/</code></dt>
+  <dd>both sides of an x session: in the guest the program
+      &#x2018;<code class="Li">session-<var class="Ar">app</var></code>&#x2019;,
+      on the host the starter
+      &#x2018;<code class="Li">session-<var class="Ar">app</var>@<var class="Ar">guest</var></code>&#x2019;
+      and its window manager, the same name with
+      &#x2018;<code class="Li">.wm</code>&#x2019;</dd>
+  <dt id="message"><a class="permalink" href="#message"><code class="Ic">message
+    /:</code></a> <var class="Ar">criterion</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the text</dd>
+  <dt id="severity"><a class="permalink" href="#severity"><code class="Ic">severity
+    /:</code></a> <var class="Ar">criterion</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the severity by name: emergency, alert, critical, error, warning, notice,
+      info, debug</dd>
+  <dt id="worse"><a class="permalink" href="#worse"><code class="Ic">worse
+    /:</code></a> <var class="Ar">@severity@</var>
+    <code class="Ic">:/</code></dt>
+  <dd>that severity and worse</dd>
+  <dt id="facility"><a class="permalink" href="#facility"><code class="Ic">facility
+    /:</code></a> <var class="Ar">criterion</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the facility by name: kern, user, mail, daemon, auth, syslog, lpr, news,
+      uucp, cron, authpriv, ftp, ntp, security, console, clock, local0 to local7
+      (the numbers of RFC 5424 with the names of FreeBSD)</dd>
+  <dt id="since"><a class="permalink" href="#since"><code class="Ic">since
+    /:</code></a> <var class="Ar">@time@</var> <code class="Ic">:/</code></dt>
+  <dd>from a time on</dd>
+  <dt id="until"><a class="permalink" href="#until"><code class="Ic">until
+    /:</code></a> <var class="Ar">@time@</var> <code class="Ic">:/</code></dt>
+  <dd>up to a time</dd>
+  <dt id="around"><a class="permalink" href="#around"><code class="Ic">around
+    /:</code></a> <var class="Ar">@time@ @duration@</var>
+    <code class="Ic">:/</code></dt>
+  <dd>within the duration around a time</dd>
+  <dt id="and"><a class="permalink" href="#and"><code class="Ic">and
+    /:</code></a> <var class="Ar">condition ...</var>
+    <code class="Ic">:/</code></dt>
+  <dd>all of them</dd>
+  <dt id="or"><a class="permalink" href="#or"><code class="Ic">or /:</code></a>
+    <var class="Ar">condition ...</var> <code class="Ic">:/</code></dt>
+  <dd>one of them</dd>
+  <dt id="not"><a class="permalink" href="#not"><code class="Ic">not
+    /:</code></a> <var class="Ar">condition</var>
+    <code class="Ic">:/</code></dt>
+  <dd>not that one</dd>
+</dl>
+<p class="Pp">A field takes exactly one criterion. A criterion is a constant,
+    with &#x2018;<code class="Li">%</code>&#x2019; a pattern, or
+    <code class="Ic">and</code>, <code class="Ic">or</code>,
+    <code class="Ic">not</code> of criteria: &#x2018;<code class="Li">host /: or
+    /: @caledonia@ @raetia@ ::/</code>&#x2019;.</p>
+<p class="Pp">A time is &#x2018;<code class="Li">14:30</code>&#x2019;,
+    &#x2018;<code class="Li">today</code>&#x2019;,
+    &#x2018;<code class="Li">yesterday</code>&#x2019;,
+    &#x2018;<code class="Li">2026-11-30</code>&#x2019;,
+    &#x2018;<code class="Li">2026-11-30 14:30</code>&#x2019; or a duration back
+    from now (&#x2018;<code class="Li">2h</code>&#x2019;). A duration is a
+    number and one of s, m, h, d.</p>
+</section>
+<section class="Ss">
+<h3 class="Ss" id="Sets"><a class="permalink" href="#Sets">Sets</a></h3>
+<p class="Pp">A set is a set of lines.</p>
+<dl class="Bl-tag Bl-compact">
+  <dt id="select"><a class="permalink" href="#select"><code class="Ic">select
+    /:</code></a> <var class="Ar">condition</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the lines the condition holds for</dd>
+  <dt id="union"><a class="permalink" href="#union"><code class="Ic">union
+    /:</code></a> <var class="Ar">set set ...</var>
+    <code class="Ic">:/</code></dt>
+  <dd>lines of any of the sets</dd>
+  <dt id="intersect"><a class="permalink" href="#intersect"><code class="Ic">intersect
+    /:</code></a> <var class="Ar">set set ...</var>
+    <code class="Ic">:/</code></dt>
+  <dd>lines of all of the sets</dd>
+  <dt id="difference"><a class="permalink" href="#difference"><code class="Ic">difference
+    /:</code></a> <var class="Ar">set set ...</var>
+    <code class="Ic">:/</code></dt>
+  <dd>lines of the first set, not of the others</dd>
+  <dt id="near"><a class="permalink" href="#near"><code class="Ic">near
+    /:</code></a> <var class="Ar">@duration@ set</var>
+    <code class="Ic">:/</code></dt>
+  <dd>same machine, within the duration around a line of the set</dd>
+  <dt id="after"><a class="permalink" href="#after"><code class="Ic">after
+    /:</code></a> <var class="Ar">@duration@ set</var>
+    <code class="Ic">:/</code></dt>
+  <dd>same machine, within the duration after a line of the set</dd>
+  <dt id="before"><a class="permalink" href="#before"><code class="Ic">before
+    /:</code></a> <var class="Ar">@duration@ set</var>
+    <code class="Ic">:/</code></dt>
+  <dd>same machine, within the duration before a line of the set</dd>
+  <dt id="across"><a class="permalink" href="#across"><code class="Ic">across
+    /:</code></a> <var class="Ar">@duration@ set</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the other machines, within the duration around a line of the set</dd>
+</dl>
+<p class="Pp">The relations <code class="Ic">near</code>,
+    <code class="Ic">after</code>, <code class="Ic">before</code> and
+    <code class="Ic">across</code> take a set and look for their lines in the
+    whole event store. An expression is a value: to search on from a result, put
+    the expression into a larger one.</p>
+</section>
+<section class="Ss">
+<h3 class="Ss" id="Reports"><a class="permalink" href="#Reports">Reports</a></h3>
+<p class="Pp">A report stands outermost.</p>
+<dl class="Bl-tag Bl-compact">
+  <dt id="count"><a class="permalink" href="#count"><code class="Ic">count
+    /:</code></a> <var class="Ar">@column@ ... set</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the lines of the set counted by host, program, severity, message, hour,
+      day</dd>
+  <dt id="last"><a class="permalink" href="#last"><code class="Ic">last
+    /:</code></a> <var class="Ar">@column@ ... set</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the time of the last line of the set and the number of lines by host,
+      program, severity, message; the longest silent first</dd>
+  <dt id="book"><a class="permalink" href="#book"><code class="Ic">book
+    /:</code></a> <var class="Ar">@guest@</var>
+    [<var class="Ar">@chapter@</var>] <code class="Ic">:/</code></dt>
+  <dd>the book of a guest: without a chapter, every chapter with the number of
+      its lines and the time of the last; with one, its lines. The chapters
+      <code class="Cm">run</code>, <code class="Cm">specification</code>,
+      <code class="Cm">file</code>, <code class="Cm">decoy</code> hold what the
+      host measured about the guest, the chapters
+      <code class="Cm">sample</code>, <code class="Cm">interface</code>,
+      <code class="Cm">process</code>, <code class="Cm">usage</code>,
+      <code class="Cm">connection</code>, <code class="Cm">login</code>,
+      <code class="Cm">mount</code>, <code class="Cm">module</code>,
+      <code class="Cm">disk</code> what the spy of the guest said.</dd>
+  <dt id="order-by"><a class="permalink" href="#order-by"><code class="Ic">order-by
+    /:</code></a> <var class="Ar">key ... report</var>
+    <code class="Ic">:/</code></dt>
+  <dd>a set or a report ordered by columns of the answer; a key is
+      <var class="Ar">@column@</var> or <code class="Ic">desc /:</code>
+      <var class="Ar">@column@</var> <code class="Ic">:/</code></dd>
+  <dt id="first"><a class="permalink" href="#first"><code class="Ic">first
+    /:</code></a> <var class="Ar">@n@ report</var>
+    <code class="Ic">:/</code></dt>
+  <dd>the first <var class="Ar">n</var> lines of a set or a report</dd>
+</dl>
+<p class="Pp"><code class="Ic">order-by</code> and <code class="Ic">first</code>
+    take a set or a report and give a report, so they nest: the ten programs
+    that wrote most in the last hour are &#x2018;<code class="Li">first /: @10@
+    busiest /: ::/</code>&#x2019;.</p>
+<p class="Pp"><code class="Ic">last</code> names who wrote within the set and
+    then fell silent. Who wrote no line of the set at all is not in the
+  answer.</p>
+</section>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="NAMED_SELECTORS"><a class="permalink" href="#NAMED_SELECTORS">NAMED
+  SELECTORS</a></h2>
+<p class="Pp">A named selector is a file that gives an expression a name. Its
+    first line is a description after &#x2018;<code class="Li">#</code>&#x2019;,
+    its second line names the parameters (<var class="Ar">name</var> or
+    <var class="Ar">name</var>=<var class="Ar">default</var>, or nothing), the
+    rest is the expression.</p>
+<div class="Bd Pp Bd-indent Li">
+<pre># the lines of a set and what followed them
+lines within=10m
+union /: lines after /: within lines ::/</pre>
+</div>
+<p class="Pp">In the expression a word that is a parameter, with no
+    &#x2018;<code class="Li">/:</code>&#x2019; after it, stands for the argument
+    given. An argument is a constant or a term; a default is a constant.</p>
+<p class="Pp">A named selector is a head like any other. It stands wherever its
+    expression may stand, takes named selectors as arguments and is used in the
+    files of other named selectors:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>qev context /: with-after /: tail /: @caledonia@ @1h@ :::/</pre>
+</div>
+<p class="Pp">Named selectors are put in place before the expression is read, up
+    to 32 deep; a selector that names itself is an error.</p>
+<p class="Pp">There are two directories, and a name stands in one of them: the
+    selectors of the package and those of the user. A file of the user with the
+    name of a selector of the package, or with the name of a head of
+    <code class="Nm">qev</code>, is an error of every run. A name is a small
+    letter followed by small letters, digits and
+    &#x2018;<code class="Li">-</code>&#x2019;.</p>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="QEVD"><a class="permalink" href="#QEVD">QEVD</a></h2>
+<p class="Pp"><span class="Pa">libexec/qev/qevd</span>
+    <var class="Ar">reader</var> is one call of <code class="Nm">qev</code> for
+    a reader of the event store. sshd of the event store starts it as the forced
+    command of the reader's key; it reads the argument vector of the call on
+    stdin, one word a line, runs <code class="Nm">qev</code> with it and ends.
+    It takes no command of ssh. A call has at most
+    <code class="Ev">QEVD_WORDS</code> words of
+    <code class="Ev">QEVD_WORD_BYTES</code> bytes each, its memory is
+    <code class="Ev">QEVD_MEMORY</code> kilobytes, and
+    <code class="Ev">QEVD_LOGGER</code> writes every call down with the name of
+    the reader; the four stand in <span class="Pa">etc/qevd.conf</span>, one
+    <var class="Ar">NAME</var>=<var class="Ar">value</var> a line.</p>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="ENVIRONMENT"><a class="permalink" href="#ENVIRONMENT">ENVIRONMENT</a></h2>
+<dl class="Bl-tag">
+  <dt id="QEV_CONF"><a class="permalink" href="#QEV_CONF"><code class="Ev">QEV_CONF</code></a></dt>
+  <dd>The file that names the database, in place of
+      <span class="Pa">etc/qev.conf</span>.</dd>
+  <dt id="HOME"><a class="permalink" href="#HOME"><code class="Ev">HOME</code></a></dt>
+  <dd>Where <span class="Pa">.qev/selector</span> lies.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="FILES"><a class="permalink" href="#FILES">FILES</a></h2>
+<dl class="Bl-tag">
+  <dt><span class="Pa">etc/qev.conf</span></dt>
+  <dd>Its first line says where the answer comes from.
+      &#x2018;<code class="Li">sql <var class="Ar">command</var></code>&#x2019;:
+      the command gets one SQL statement as its
+      &#x2018;<code class="Li">&quot;$1&quot;</code>&#x2019; and prints the
+      answer. &#x2018;<code class="Li">qevd
+      <var class="Ar">command</var></code>&#x2019;: the command reaches
+      <a class="Sx" href="#QEVD">QEVD</a> of the event store, and the whole call
+      is asked there, <code class="Cm">list</code>, <code class="Cm">show</code>
+      and <code class="Cm">explain</code> as well, with the named selectors of
+      that machine.</dd>
+  <dt><span class="Pa">etc/qevd.conf</span></dt>
+  <dd>The limits of a call of qevd.</dd>
+  <dt><span class="Pa">share/qev/selectors</span></dt>
+  <dd>The named selectors of the package.</dd>
+  <dt><span class="Pa">~/.qev/selector</span></dt>
+  <dd>The named selectors of the user.</dd>
+  <dt><span class="Pa">share/examples/qev/qev.conf.sample</span></dt>
+  <dd>An example of <span class="Pa">qev.conf</span>.</dd>
+</dl>
+<p class="Pp">The paths without <span class="Pa">~</span> are relative to the
+    directory above that of <code class="Nm">qev</code>.</p>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h2>
+<p class="Pp">The <code class="Nm">qev</code> utility exits&#x00A0;0 on success,
+    and&#x00A0;&gt;0 if an error occurs. An expression that is not of the
+    language is named on stderr with the word found and the word expected;
+    nothing is sent to the database.</p>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h2>
+<p class="Pp">What a guest and an application wrote, and what stood around
+  it:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>qev start-error caledonia idea 14:30
+qev select /: and /: host /: @caledonia@ :/ app /: @idea@ :::/
+qev near /: @30s@ select /: message /: @%socket%@ :::/</pre>
+</div>
+<p class="Pp">On every machine: B that follows A within ten minutes, and A that
+    precedes B:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>qev intersect /: select /: message /: &quot;@%B ran%@&quot; ::/ \
+    after /: @10m@ select /: message /: &quot;@%A started%@&quot; :::/ :/
+qev intersect /: select /: message /: &quot;@%A started%@&quot; ::/ \
+    before /: @10m@ select /: message /: &quot;@%B ran%@&quot; :::/ :/</pre>
+</div>
+<p class="Pp">Errors of today by machine and program:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>qev count /: @host@ @program@ errors /: :/ :/</pre>
+</div>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="BUGS"><a class="permalink" href="#BUGS">BUGS</a></h2>
+<p class="Pp">Only the lines of syslog are sets. Not built: the runs and
+    findings of sysdiag, absence (&#x201C;no line of ... in ...&#x201D;), the
+    form of a message, durations between two lines, following lines as they
+    arrive.</p>
+</section>
+<section class="Sh">
+<h2 class="Sh" id="SECURITY_CONSIDERATIONS"><a class="permalink" href="#SECURITY_CONSIDERATIONS">SECURITY
+  CONSIDERATIONS</a></h2>
+<p class="Pp">A constant reaches the statement as an SQL literal, never as SQL.
+    No reader sends SQL: through qevd a reader sends the words of a call of
+    <code class="Nm">qev</code>. What a reader may see is bounded twice, by what
+    <code class="Nm">qev</code> can be asked and by the role
+    &#x2018;<code class="Li">reader</code>&#x2019; of the event store, which may
+    SELECT the lines of syslog and the names of machines and severities, and
+    nothing else.</p>
+</section>
+</main>
+<div class="foot" role="doc-pagefooter" aria-label="Manual footer
+  line"><span class="foot-left">FreeBSD 15.1-RELEASE-p7</span>
+  <span class="foot-date">December 1, 2026</span>
+  <span class="foot-right">QEV(1)</span></div>
+</body>
+</html>

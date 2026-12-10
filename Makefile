@@ -6,6 +6,8 @@
 #   make test    the language, then queries against a PostgreSQL of the test:
 #                SCHEMA names the schema of the event store (share/qev/schema.sql),
 #                POSTGRES_BIN and POSTGRES_LIB a PostgreSQL that is not installed
+#   make manpage docs/qev.html and docs/index.html from man/man1/qev.1 (mandoc,
+#                docs/man.css): GitHub Pages serves the site from /docs
 #   make package the package pkg/qev-<version>.pkg, the version 0.0.<commits
 #                that touch qev>; installed with pkg add -f. It brings
 #                etc/qev.conf.sample and, where no etc/qev.conf lies, a copy
@@ -21,10 +23,10 @@ PKGABI!=	pkg config ABI 2>/dev/null || echo unknown
 P=		${PKGSTAGE}${PKGPREFIX}
 
 .MAIN: help
-.PHONY: help check test stage package package-clean
+.PHONY: help check test manpage stage package package-clean
 
 help:
-	@sed -n '2,13s/^# \{0,1\}//p' ${.CURDIR}/Makefile
+	@sed -n '2,15s/^# \{0,1\}//p' ${.CURDIR}/Makefile
 
 check:
 	@sh -n ${.CURDIR}/bin/qev
@@ -46,7 +48,14 @@ check:
 .endfor
 	@QEV_CONF=/dev/null sh ${.CURDIR}/bin/qev explain session x y > /dev/null
 	@mandoc -Tlint -Wwarning ${.CURDIR}/man/man1/qev.1
+	@mandoc -T html -O style=man.css ${.CURDIR}/man/man1/qev.1 | cmp -s - ${.CURDIR}/docs/qev.html || { echo "check: docs/qev.html is not the manual as it is now (make manpage)"; exit 1; }
+	@cmp -s ${.CURDIR}/docs/qev.html ${.CURDIR}/docs/index.html || { echo "check: docs/index.html is not docs/qev.html (make manpage)"; exit 1; }
 	@echo "check: ok"
+
+manpage:
+	@mandoc -T html -O style=man.css ${.CURDIR}/man/man1/qev.1 > ${.CURDIR}/docs/qev.html
+	@cp ${.CURDIR}/docs/qev.html ${.CURDIR}/docs/index.html
+	@echo "manpage: docs/qev.html docs/index.html"
 
 test:
 	@EVENTSTORE_SCHEMA=${SCHEMA} sh ${.CURDIR}/test/test-qev.sh

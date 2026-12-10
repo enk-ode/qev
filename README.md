@@ -148,4 +148,6 @@ the runs and findings of sysdiag as sets, absence ("no line of ... in
 lines as they arrive.
 
 `make check`, `make test` (a PostgreSQL of the test and the schema of
-the event store). The manual is `man/man1/qev.1` (`man -l` reads it).
+the event store). The manual is `man/man1/qev.1` (`man -l` reads it);
+`make manpage` renders it to `docs/index.html`, the page GitHub Pages
+serves from /docs.
